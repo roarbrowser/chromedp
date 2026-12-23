@@ -117,3 +117,29 @@ func ExampleWithDialHTTPHeader() {
 	}
 	fmt.Println(title)
 }
+
+// This example attaches to Roar, a CEF browser whose debugging endpoint is
+// always on at 127.0.0.1:9222 and gated behind an X-Roar-Token header. Roar
+// records its current browser websocket address and token in the newest
+// *.cdp.json under ~/Library/Application Support/Roar/agent-mcp/ (the
+// wsEndpoint and wsHeaders fields), and the browser id changes with every
+// launch. The complete address goes to NewAllocator, because the /json/version
+// lookup of a bare address sends no headers and Roar refuses it.
+// The token goes with WithDialHTTPHeader.
+func ExampleNewAllocator_roar() {
+	wsURL := os.Args[1] // the wsEndpoint value, e.g. ws://127.0.0.1:9222/devtools/browser/ID
+	token := os.Args[2] // the X-Roar-Token value from wsHeaders
+
+	allocCtx, cancel := remote.NewAllocator(context.Background(), wsURL,
+		remote.WithDialHTTPHeader(http.Header{"X-Roar-Token": {token}}),
+	)
+	defer cancel()
+	ctx, cancel := chromedp.NewContext(allocCtx)
+	defer cancel()
+
+	title, err := chromedp.Run(ctx, chromedp.Title())
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(title)
+}

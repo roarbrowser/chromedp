@@ -241,6 +241,28 @@ complete address, such as the address of a hosted service with a path or a
 query of its own, is used as it is. A hosted service can need a header on the
 websocket request. Set it with `remote.WithDialHTTPHeader`.
 
+Roar, a CEF browser, keeps its debugging endpoint always on and gates it
+behind an `X-Roar-Token` header: both the `/json/version` lookup of a bare
+address and the websocket handshake need the header, and the lookup sends
+none, so a bare address cannot reach Roar. Roar writes its current browser
+address and token to the newest `*.cdp.json` under
+`~/Library/Application Support/Roar/agent-mcp/` (`wsEndpoint` and
+`wsHeaders`). The browser id changes with every launch. Give the allocator
+Roar's complete address and the token as a header:
+
+```go
+// wsURL is the wsEndpoint value; the id changes with every Roar launch.
+allocCtx, cancel := remote.NewAllocator(context.Background(), wsURL,
+    remote.WithDialHTTPHeader(http.Header{"X-Roar-Token": {token}}),
+)
+defer cancel()
+ctx, cancel := chromedp.NewContext(allocCtx)
+defer cancel()
+title, err := chromedp.Run(ctx, chromedp.Title())
+```
+
+See `ExampleNewAllocator_roar` in the `remote` package.
+
 ## Frequently Asked Questions
 
 > I cannot see any Chrome browser window
